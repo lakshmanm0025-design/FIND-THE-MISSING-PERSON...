@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find the Missing Person - Auto Crop Update</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+
+    <style>
+        :root {
+            --primary: #0f172a; --accent: #3b82f6; --alert: #ef4444; --success: #10b981;
+            --bg: #f8fafc; --card-bg: #ffffff; --text-main: #1e293b; --text-sub: #64748b;
+            --whatsapp: #25D366; --facebook: #1877F2; --twitter: #1DA1F2;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); line-height: 1.6; }
+
+        /* --- LANDING --- */
+        #landingOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); z-index: 9999; display: flex; align-items: center; justify-content: center; flex-direction: column; color: white; }
+        .landing-box { background: white; padding: 3rem; border-radius: 16px; width: 90%; max-width: 500px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+        .landing-box h2 { color: var(--primary); margin-bottom: 10px; font-size: 2rem; }
+        .choice-container { display: flex; flex-direction: column; gap: 15px; }
+        .choice-btn { padding: 15px; border-radius: 8px; border: 2px solid #e2e8f0; background: white; color: var(--text-main); font-weight: 700; font-size: 1.1rem; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .choice-btn:hover { border-color: var(--accent); color: var(--accent); background: #f8fafc; }
+        .choice-btn.primary { background: var(--primary); color: white; border: none; }
+        .choice-btn.primary:hover { background: var(--accent); }
+        #loginFormSection { display: none; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+        .login-input { width: 100%; padding: 12px; margin-bottom: 10px; border: 2px solid #e2e8f0; border-radius: 8px; }
+        .error-msg { color: var(--alert); font-size: 0.9rem; margin-top: 10px; display: none; font-weight: 600; }
+        .back-link { font-size: 0.9rem; color: var(--text-sub); margin-top: 15px; cursor: pointer; text-decoration: underline; }
+
+        /* --- APP --- */
+        #mainApp { display: none; }
+        nav { background: white; padding: 1rem 5%; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+        .logo i { color: var(--alert); }
+        .nav-actions { display: flex; gap: 10px; align-items: center; }
+        .admin-only { display: none; } 
+        .nav-btn { background-color: var(--primary); color: white; padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; cursor: pointer; border: none; }
+        .nav-btn-sec { background-color: white; border: 1px solid #cbd5e1; color: var(--text-main); padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+        .logout-btn { background: #fee2e2; color: var(--alert); border: none; padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+
+        header { background: linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%); color: white; padding: 4rem 5% 6rem; text-align: center; }
+        header h1 { font-size: 2.5rem; margin-bottom: 1rem; font-weight: 700; }
+        .guest-badge { background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; margin-bottom: 10px; display: inline-block; }
+        .search-container { background: white; padding: 10px; border-radius: 8px; display: flex; max-width: 600px; margin: 0 auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .search-container input { flex: 1; padding: 12px; border: none; outline: none; font-size: 1rem; }
+        .search-container button { background-color: var(--accent); color: white; border: none; padding: 10px 25px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+
+        .container { max-width: 1200px; margin: -3rem auto 3rem; padding: 0 20px; }
+        .filters { margin-bottom: 1.5rem; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; }
+        .filter-chip { background: white; padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; color: var(--text-sub); border: 1px solid #e2e8f0; cursor: pointer; white-space: nowrap; }
+        .filter-chip.active { background-color: var(--primary); color: white; border-color: var(--primary); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+
+        .card { background: var(--card-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); transition: transform 0.2s; animation: slideUp 0.5s ease forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        .card-image { height: 250px; width: 100%; background-color: #e2e8f0; position: relative; }
+        .card-image img { width: 100%; height: 100%; object-fit: cover; }
+        .status-badge { position: absolute; top: 15px; right: 15px; padding: 5px 12px; border-radius: 4px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+        .status-missing { background-color: var(--alert); color: white; }
+        .status-found { background-color: var(--success); color: white; }
+        .card-body { padding: 1.5rem; }
+        .card-title { font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem; }
+        .card-info { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem; }
+        .info-item { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: var(--text-sub); }
+        .info-item i { width: 20px; color: var(--accent); text-align: center; }
+        
+        .card-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { flex: 1; padding: 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; text-align: center; cursor: pointer; border: none; transition: 0.2s; white-space: nowrap; }
+        .btn-outline { background: transparent; border: 1px solid #cbd5e1; color: var(--text-main); }
+        .btn-outline:hover { background: #f1f5f9; }
+        .btn-found { background: var(--success); color: white; }
+        .btn-found:hover { background: #059669; }
+        .btn-share { flex: 0 0 50px; background: #f1f5f9; color: var(--text-main); display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .btn-share:hover { background: #e2e8f0; color: var(--accent); }
+        .btn-edit { background: var(--primary); color: white; }
+        .btn-delete { background: #fee2e2; color: var(--alert); }
+
+        /* MODALS */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background-color: #fff; padding: 2rem; border-radius: 12px; width: 90%; max-width: 500px; position: relative; animation: slideDown 0.3s ease; max-height: 90vh; overflow-y: auto;}
+        @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .close-modal { position: absolute; top: 1rem; right: 1rem; font-size: 1.5rem; cursor: pointer; color: var(--text-sub); }
+        
+        .share-options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .share-btn-option { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 8px; text-decoration: none; color: white; font-weight: 600; border: none; cursor: pointer; }
+        .share-whatsapp { background-color: #25D366; } .share-facebook { background-color: #1877F2; } .share-twitter { background-color: #1DA1F2; } .share-copy { background-color: var(--text-sub); }
+        .details-modal-content { max-width: 700px; display: flex; flex-direction: column; gap: 20px; }
+        @media(min-width: 768px) { .details-modal-content { flex-direction: row; } }
+        .details-image-container { flex: 1; }
+        .details-image-container img { width: 100%; border-radius: 8px; height: 300px; object-fit: cover; }
+        .details-info { flex: 1.2; display: flex; flex-direction: column; justify-content: center; }
+        .phone-display { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px; background: #eff6ff; color: var(--accent); border-radius: 6px; font-weight: 700; }
+        .clothes-display { margin-top: 10px; padding: 10px; background: #f8fafc; border-radius: 6px; border-left: 4px solid var(--text-sub); }
+        .clothes-label { font-size: 0.75rem; text-transform: uppercase; color: var(--text-sub); font-weight: 700; }
+        .clothes-value { font-size: 0.95rem; color: var(--text-main); font-weight: 500; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .submit-btn { width: 100%; background-color: var(--alert); color: white; padding: 12px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+        .update-btn { width: 100%; background-color: var(--success); color: white; padding: 12px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+
+        /* CROPPER MODAL */
+        #cropModal .modal-content { width: 95%; max-width: 800px; height: 90vh; display: flex; flex-direction: column; }
+        .img-container { flex: 1; background: #333; overflow: hidden; position: relative; }
+        .img-container img { display: block; max-width: 100%; }
+        .crop-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+        .crop-preview-box { width: 100px; height: 100px; border-radius: 8px; background: #eee; object-fit: cover; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="landingOverlay">
+        <div class="landing-box">
+            <div style="font-size: 3rem; color:var(--alert); margin-bottom:10px;"><i class="fas fa-search-location"></i></div>
+            <h2>Missing Person Database</h2>
+            <p>Please select your access method.</p>
+            <div id="choiceSection" class="choice-container">
+                <button class="choice-btn" onclick="enterAsGuest()"><i class="fas fa-eye"></i> See Missing Persons</button>
+                <button class="choice-btn primary" onclick="showLogin()"><i class="fas fa-lock"></i> Authorized Login</button>
+            </div>
+            <div id="loginFormSection">
+                <form onsubmit="handleLogin(event)">
+                    <p style="margin-bottom:15px; font-weight:600;">Enter Access Key</p>
+                    <input type="password" id="accessKey" class="login-input" placeholder="Enter Access Key">
+                    <button type="submit" class="choice-btn primary" style="width:100%;">Enter Database</button>
+                    <div id="loginError" class="error-msg">Invalid Access Key.</div>
+                </form>
+                <div class="back-link" onclick="hideLogin()">Back to Options</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp">
+        <nav>
+            <a href="#" class="logo"><i class="fas fa-search-location"></i> Find the Missing Person</a>
+            <div class="nav-actions">
+                <button class="nav-btn-sec admin-only" onclick="openModal('changeKeyModal')"><i class="fas fa-key"></i> Change Key</button>
+                <button class="nav-btn admin-only" onclick="openModal('reportModal')"><i class="fas fa-plus"></i> Post Case</button>
+                <button class="logout-btn" onclick="logout()" title="Exit"><i class="fas fa-sign-out-alt"></i> Exit</button>
+            </div>
+        </nav>
+
+        <header>
+            <div id="userBadge" class="guest-badge">Public Access Mode</div>
+            <h1 id="headerTitle">Missing Persons List</h1>
+            <p>Help us reunite families by browsing the database.</p>
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Search by name, location...">
+                <button onclick="renderCards(document.getElementById('searchInput').value)">Search</button>
+            </div>
+        </header>
+
+        <div class="container">
+            <div class="filters">
+                <div class="filter-chip active" onclick="applyCategory(this, 'all')">All Cases</div>
+                <div class="filter-chip" onclick="applyCategory(this, 'recent')">Recent (Today)</div>
+                <div class="filter-chip" onclick="applyCategory(this, 'child')">Children</div>
+                <div class="filter-chip" onclick="applyCategory(this, 'senior')">Seniors</div>
+                <div class="filter-chip" onclick="applyCategory(this, 'found')">Found</div>
+            </div>
+
+            <div class="grid" id="cardGrid"></div>
+            <div id="noResults" style="display:none; text-align:center; padding:20px;">No results found.</div>
+        </div>
+
+        <div id="reportModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal('reportModal')">&times;</span>
+                <div class="modal-header"><h2>Report Missing Person</h2></div>
+                <form onsubmit="handleNewCase(event)">
+                    <div class="form-group"><label>Name</label><input type="text" id="pName" required></div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <div style="flex:1;"><label>Age</label><input type="number" id="pAge" required></div>
+                        <div style="flex:1;"><label>Location</label><input type="text" id="pLocation" required></div>
+                    </div>
+                    <div class="form-group"><label>Last Wearing Clothes</label><input type="text" id="pClothes" placeholder="e.g. Blue Hoodie, Jeans" required></div>
+                    <div class="form-group"><label>Contact</label><input type="tel" id="pContact" required></div>
+                    <div class="form-group">
+                        <label>Photo (Will open crop tool)</label>
+                        <input type="file" id="pImage" accept="image/*" required onchange="setupCropper(this, 'reportPreview')">
+                        <img id="reportPreview" class="crop-preview-box">
+                    </div>
+                    <button type="submit" class="submit-btn">Post Alert</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="editModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal('editModal')">&times;</span>
+                <div class="modal-header"><h2>Edit Details</h2></div>
+                <form onsubmit="handleEditSubmit(event)">
+                    <input type="hidden" id="editId">
+                    <div class="form-group"><label>Name</label><input type="text" id="editName" required></div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <div style="flex:1;"><label>Age</label><input type="number" id="editAge" required></div>
+                        <div style="flex:1;"><label>Location</label><input type="text" id="editLocation" required></div>
+                    </div>
+                    <div class="form-group"><label>Last Wearing Clothes</label><input type="text" id="editClothes" required></div>
+                    <div class="form-group"><label>Contact</label><input type="tel" id="editContact" required></div>
+                    <div class="form-group"><label>Date Posted</label><input type="date" id="editDate" required></div>
+                    
+                    <div class="form-group" style="border: 1px dashed #cbd5e1; padding: 10px; border-radius: 8px; margin-top: 10px;">
+                        <label>Current Photo</label>
+                        <img id="editPreviewDisplay" src="" style="width:80px; height:80px; object-fit:cover; border-radius:6px; margin-bottom:10px; display:block; background:#eee;">
+                        <label style="color:var(--accent)">Update Photo (Will open crop tool)</label>
+                        <input type="file" id="editImage" accept="image/*" onchange="setupCropper(this, 'editPreviewDisplay')">
+                    </div>
+                    <button type="submit" class="submit-btn" style="background:var(--primary); margin-top: 15px;">Save Changes</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="cropModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header"><h2>Adjust Photo</h2></div>
+                <div class="img-container"><img id="imageToCrop" src=""></div>
+                <div class="crop-actions">
+                    <button class="btn btn-outline" onclick="cancelCrop()">Cancel</button>
+                    <button class="btn btn-found" onclick="performCrop()">Crop & Save</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="foundModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal('foundModal')">&times;</span>
+                <div class="modal-header"><h2 style="color:var(--success)">Mark as Found</h2></div>
+                <form onsubmit="handleFoundSubmit(event)">
+                    <input type="hidden" id="foundCardId">
+                    <div class="form-group"><label>Name</label><input type="text" id="foundName" readonly style="background:#f1f5f9;"></div>
+                    <div class="form-group"><label>Date Found</label><input type="date" id="foundDate" required></div>
+                    <button type="submit" class="update-btn">Update Status</button>
+                </form>
+            </div>
+        </div>
+        <div id="shareModal" class="modal">
+            <div class="modal-content" style="max-width:400px; text-align:center;">
+                <span class="close-modal" onclick="closeModal('shareModal')">&times;</span>
+                <h2>Share Alert</h2>
+                <div class="share-options">
+                    <a href="#" id="shareWa" target="_blank" class="share-btn-option share-whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                    <a href="#" id="shareFb" target="_blank" class="share-btn-option share-facebook"><i class="fab fa-facebook-f"></i> Facebook</a>
+                    <a href="#" id="shareTw" target="_blank" class="share-btn-option share-twitter"><i class="fab fa-twitter"></i> Twitter</a>
+                    <button onclick="copyToClipboard()" class="share-btn-option share-copy"><i class="fas fa-link"></i> Copy Link</button>
+                </div>
+            </div>
+        </div>
+        <div id="changeKeyModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal('changeKeyModal')">&times;</span>
+                <h2>Change Access Key</h2>
+                <form onsubmit="handleChangeKey(event)">
+                    <div class="form-group"><label>Old Key</label><input type="password" id="oldKey" required></div>
+                    <div class="form-group"><label>New Key</label><input type="password" id="newKey" required></div>
+                    <button type="submit" class="submit-btn">Update Key</button>
+                </form>
+            </div>
+        </div>
+        <div id="detailsModal" class="modal">
+            <div class="modal-content details-modal-content">
+                <span class="close-modal" onclick="closeModal('detailsModal')">&times;</span>
+                <div class="details-image-container"><img id="detailImg" src="" alt="Missing Person"></div>
+                <div class="details-info">
+                    <h2 id="detailName">Person Name</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div><div class="detail-label">Age</div><div class="detail-value" id="detailAge">--</div></div>
+                        <div><div class="detail-label">Location</div><div class="detail-value" id="detailLocation">--</div></div>
+                        <div><div class="detail-label">Date</div><div class="detail-value" id="detailDate">--</div></div>
+                    </div>
+                    <div class="clothes-display"><div class="clothes-label">Last Wearing</div><div class="clothes-value" id="detailClothes">--</div></div>
+                    <div class="phone-display"><i class="fas fa-phone-alt"></i> <span id="detailContact">--</span></div>
+                    <div style="margin-top: 20px;"><a id="callBtn" href="#" class="submit-btn" style="text-align:center;text-decoration:none;display:block;">Call Reporter</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+    <script>
+        // --- DATA ---
+        let cases = [];
+        function initData() {
+            const stored = localStorage.getItem('missing_persons_db');
+            if (stored) { cases = JSON.parse(stored); } else {
+                cases = [
+                    { id: 'def1', name: 'David Chen', age: 78, location: 'San Francisco, CA', contact: '555-0199', date: '2025-10-20', status: 'missing', clothes: 'Grey sweater, black cap', img: 'https://images.unsplash.com/photo-1552058544-f2b08422138a?auto=format&fit=crop&q=80&w=400&h=400' }
+                ];
+                saveCases();
+            }
+        }
+        function saveCases() { localStorage.setItem('missing_persons_db', JSON.stringify(cases)); renderCards(); }
+
+        // --- AUTH ---
+        let SECRET_KEY = localStorage.getItem('site_key') || "939176";
+        let isGuest = true;
+        function showLogin() { document.getElementById('choiceSection').style.display = 'none'; document.getElementById('loginFormSection').style.display = 'block'; }
+        function hideLogin() { document.getElementById('choiceSection').style.display = 'flex'; document.getElementById('loginFormSection').style.display = 'none'; document.getElementById('loginError').style.display = 'none'; }
+        function enterAsGuest() { isGuest = true; setupUI(); }
+        function handleLogin(e) { e.preventDefault(); if (document.getElementById('accessKey').value === SECRET_KEY) { isGuest = false; setupUI(); } else { document.getElementById('loginError').style.display = 'block'; } }
+        function setupUI() {
+            document.getElementById('landingOverlay').style.display = 'none'; document.getElementById('mainApp').style.display = 'block';
+            const userBadge = document.getElementById('userBadge'); const headerTitle = document.getElementById('headerTitle'); const navAdminBtns = document.querySelectorAll('.admin-only');
+            if (isGuest) { userBadge.textContent = "Guest View Mode"; headerTitle.textContent = "Missing Persons List"; navAdminBtns.forEach(el => el.style.display = 'none'); }
+            else { userBadge.textContent = "Authorized Admin Mode"; headerTitle.textContent = "Restricted Database"; navAdminBtns.forEach(el => el.style.display = 'inline-block'); }
+            renderCards();
+        }
+        function logout() { location.reload(); }
+
+        // --- RENDER ---
+        let currentCategory = 'all';
+        function renderCards(searchTerm = '') {
+            const grid = document.getElementById('cardGrid'); grid.innerHTML = '';
+            const today = new Date().toISOString().split('T')[0]; const filterVal = searchTerm.toLowerCase();
+            let hasResults = false;
+            cases.forEach(c => {
+                let matchesCategory = false;
+                if (currentCategory === 'all') matchesCategory = true;
+                else if (currentCategory === 'found' && c.status === 'found') matchesCategory = true;
+                else if (currentCategory === 'recent' && c.date === today) matchesCategory = true;
+                else if (currentCategory === 'child' && parseInt(c.age) < 18) matchesCategory = true;
+                else if (currentCategory === 'senior' && parseInt(c.age) >= 65) matchesCategory = true;
+                if (matchesCategory && (c.name.toLowerCase().includes(filterVal) || c.location.toLowerCase().includes(filterVal))) {
+                    hasResults = true;
+                    const isFound = c.status === 'found';
+                    let actionButtons = `<button class="btn btn-outline" onclick="openDetails('${c.id}')">Details</button>`;
+                    if (isGuest) { actionButtons += `<button class="btn btn-share" onclick="handleShareClick('${c.name}', '${c.location}', '${c.age}')"><i class="fas fa-share-alt"></i></button>`; }
+                    else {
+                        if (!isFound) actionButtons += `<button class="btn btn-found" onclick="openFoundModal('${c.id}')">Found</button>`;
+                        actionButtons += `<button class="btn btn-edit" onclick="openEditModal('${c.id}')"><i class="fas fa-edit"></i></button><button class="btn btn-delete" onclick="deleteCase('${c.id}')"><i class="fas fa-trash"></i></button><button class="btn btn-share" onclick="handleShareClick('${c.name}', '${c.location}', '${c.age}')"><i class="fas fa-share-alt"></i></button>`;
+                    }
+                    const html = `<div class="card"><div class="card-image" style="${isFound?'opacity:0.7':''}"><img src="${c.img}"><div class="status-badge ${isFound?'status-found':'status-missing'}">${isFound?'Found Safe':'Missing'}</div></div><div class="card-body"><h3 class="card-title">${c.name}</h3><div class="card-info"><div class="info-item"><i class="fas fa-map-marker-alt"></i><span>${c.location}</span></div><div class="info-item"><i class="fas fa-ruler-vertical"></i><span>Age: ${c.age}</span></div></div><div class="card-actions">${actionButtons}</div></div></div>`;
+                    grid.innerHTML += html;
+                }
+            });
+            document.getElementById('noResults').style.display = hasResults ? 'none' : 'block';
+        }
+        function applyCategory(el, cat) { document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); currentCategory = cat; renderCards(document.getElementById('searchInput').value); }
+        document.getElementById('searchInput').addEventListener('keyup', (e) => renderCards(e.target.value));
+
+        // --- CROPPER ---
+        let cropper; let currentCropInput = null; let currentCropPreviewId = '';
+        function setupCropper(input, previewId) {
+            if (input.files && input.files[0]) {
+                currentCropInput = input;
+                currentCropPreviewId = previewId;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('cropModal').classList.add('show');
+                    const imageElement = document.getElementById('imageToCrop'); imageElement.src = e.target.result;
+                    if (cropper) { cropper.destroy(); }
+                    cropper = new Cropper(imageElement, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        function performCrop() {
+            if (cropper) {
+                cropper.getCroppedCanvas().toBlob((blob) => {
+                    // Update Original File Input
+                    const file = new File([blob], "cropped.jpg", { type: "image/jpeg" });
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(file);
+                    currentCropInput.files = dataTransfer.files;
+
+                    // Update Preview
+                    const previewImg = document.getElementById(currentCropPreviewId);
+                    previewImg.src = URL.createObjectURL(file);
+                    previewImg.style.display = 'block';
+                    document.getElementById('cropModal').classList.remove('show');
+                }, 'image/jpeg');
+            }
+        }
+        function cancelCrop() { 
+            document.getElementById('cropModal').classList.remove('show'); 
+            if(currentCropInput) currentCropInput.value = ''; // Reset input
+            if (cropper) cropper.destroy(); 
+        }
+
+        // --- CRUD ---
+        function handleNewCase(e) {
+            e.preventDefault();
+            const file = document.getElementById('pImage').files[0];
+            getBase64(file).then(data => {
+                const newCase = {
+                    id: 'case-' + Date.now(),
+                    name: document.getElementById('pName').value,
+                    age: document.getElementById('pAge').value,
+                    location: document.getElementById('pLocation').value,
+                    clothes: document.getElementById('pClothes').value,
+                    contact: document.getElementById('pContact').value,
+                    date: new Date().toISOString().split('T')[0],
+                    status: 'missing',
+                    img: data || 'https://via.placeholder.com/400x400'
+                };
+                cases.unshift(newCase);
+                saveCases();
+                closeModal('reportModal');
+                document.getElementById('reportForm').reset();
+                document.getElementById('reportPreview').style.display = 'none';
+                alert('Case Added Successfully');
+            });
+        }
+        function getBase64(file) {
+            return new Promise((resolve, reject) => {
+                if(!file) resolve(null);
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        function openEditModal(id) {
+            const c = cases.find(x => x.id === id);
+            if(c) {
+                document.getElementById('editId').value = c.id;
+                document.getElementById('editName').value = c.name;
+                document.getElementById('editAge').value = c.age;
+                document.getElementById('editLocation').value = c.location;
+                document.getElementById('editClothes').value = c.clothes || '';
+                document.getElementById('editContact').value = c.contact;
+                document.getElementById('editDate').value = c.date;
+                document.getElementById('editPreviewDisplay').src = c.img;
+                document.getElementById('editImage').value = ""; // Clear
+                openModal('editModal');
+            }
+        }
+
+        async function handleEditSubmit(e) {
+            e.preventDefault();
+            const idx = cases.findIndex(x => x.id === document.getElementById('editId').value);
+            if (idx !== -1) {
+                cases[idx].name = document.getElementById('editName').value;
+                cases[idx].age = document.getElementById('editAge').value;
+                cases[idx].location = document.getElementById('editLocation').value;
+                cases[idx].clothes = document.getElementById('editClothes').value;
+                cases[idx].contact = document.getElementById('editContact').value;
+                cases[idx].date = document.getElementById('editDate').value;
+                const fileInput = document.getElementById('editImage');
+                if (fileInput.files && fileInput.files[0]) {
+                    const newImg = await getBase64(fileInput.files[0]);
+                    cases[idx].img = newImg;
+                }
+                saveCases();
+                closeModal('editModal');
+                alert('Updated');
+            }
+        }
+
+        function deleteCase(id) { if(confirm('Delete this case?')) { cases = cases.filter(c => c.id !== id); saveCases(); } }
+        function openFoundModal(id) { const c = cases.find(x => x.id === id); document.getElementById('foundCardId').value = id; document.getElementById('foundName').value = c.name; document.getElementById('foundDate').valueAsDate = new Date(); openModal('foundModal'); }
+        function handleFoundSubmit(e) { e.preventDefault(); const idx = cases.findIndex(x => x.id === document.getElementById('foundCardId').value); if (idx !== -1) { cases[idx].status = 'found'; saveCases(); closeModal('foundModal'); } }
+
+        // --- SHARED ---
+        function openDetails(id) { 
+            const c = cases.find(x => x.id === id); 
+            document.getElementById('detailName').textContent = c.name; 
+            document.getElementById('detailAge').textContent = c.age; 
+            document.getElementById('detailLocation').textContent = c.location; 
+            document.getElementById('detailDate').textContent = c.date;
+            document.getElementById('detailClothes').textContent = c.clothes || 'Not Specified'; 
+            document.getElementById('detailContact').textContent = c.contact; 
+            document.getElementById('callBtn').href = `tel:${c.contact}`; 
+            document.getElementById('detailImg').src = c.img; 
+            openModal('detailsModal'); 
+        }
+        function openModal(id) { document.getElementById(id).classList.add('show'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+        window.onclick = function(e) { if(e.target.classList.contains('modal')) e.target.classList.remove('show'); }
+        function handleChangeKey(e) { e.preventDefault(); if (document.getElementById('oldKey').value === SECRET_KEY) { SECRET_KEY = document.getElementById('newKey').value; localStorage.setItem('site_key', SECRET_KEY); alert("Key changed."); logout(); } else { alert("Incorrect Old Key."); } }
+        let currentShareText = "";
+        async function handleShareClick(name, loc, age) { const text = `URGENT: Missing Person - ${name} (Age: ${age}). Last seen: ${loc}.`; const url = window.location.href; currentShareText = `${text} ${url}`; if (navigator.share) { try { await navigator.share({ title: 'Missing Alert', text: text, url: url }); } catch(e){} } else { const enc = encodeURIComponent(text+" "+url); document.getElementById('shareWa').href = `https://wa.me/?text=${enc}`; document.getElementById('shareFb').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`; document.getElementById('shareTw').href = `https://twitter.com/intent/tweet?text=${enc}`; openModal('shareModal'); } }
+        function copyToClipboard() { navigator.clipboard.writeText(currentShareText).then(() => { alert("Copied!"); closeModal('shareModal'); }); }
+
+        initData();
+    </script>
+</body>
+</html>
